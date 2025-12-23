@@ -171,6 +171,6 @@ return Err(CoreError::memory_not_found(&agent_id, &block_name, available_blocks)
 - **Candle (local)**: Pure Rust with Jina models (512/768 dims)
 - **OpenAI**: text-embedding-3-small/large
 - **Cohere**: embed-english-v3.0
-- **Ollama**: Stub only - TODO
+- **Ollama**: Local inference via health check detection, configurable endpoint
 
 **Known Issues**: BERT models fail in Candle (dtype errors), use Jina models instead.

@@ -68,6 +68,15 @@ provider = "Gemini" # Options: Anthropic, OpenAI, Gemini, Groq, Cohere, Xai, Oll
 # model = "gemini-2.5-flash"
 # temperature = 0.7
 
+# Ollama example (local inference)
+# [model]
+# provider = "Ollama"
+# model = "qwen3:latest"
+# temperature = 0.7
+#
+# [model.settings]
+# endpoint = "http://localhost:11434"  # Optional, defaults to localhost
+
 [database]
 # Uses embedded SurrealDB by default
 type = "embedded"
