@@ -44,7 +44,7 @@ pub use context::{
     MemoryContext, MessageCompressor,
 };
 pub use coordination::{AgentGroup, Constellation, CoordinationPattern};
-pub use error::{CoreError, Result};
+pub use error::{CoreError, OllamaError, Result};
 pub use id::{
     AgentId, AtprotoIdentityId, ConversationId, Did, IdType, MemoryId, MessageId, ModelId,
     OAuthTokenId, QueuedMessageId, RequestId, SessionId, TaskId, ToolCallId, UserId, WakeupId,
@@ -60,6 +60,6 @@ pub mod prelude {
         Agent, AgentContext, AgentContextBuilder, AgentId, AgentState, AgentType, AiTool,
         CompressionStrategy, Constellation, ContextBuilder, ContextConfig, CoordinationPattern,
         CoreError, DynamicTool, IdType, Memory, MemoryBlock, MemoryContext, MessageCompressor,
-        ModelCapability, ModelProvider, Result, ToolRegistry, ToolResult,
+        ModelCapability, ModelProvider, OllamaError, Result, ToolRegistry, ToolResult,
     };
 }
