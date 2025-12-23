@@ -244,6 +244,42 @@ pub enum ModelCapability {
     ExtendedThinking,
 }
 
+/// Check if Ollama is available at the given URL
+async fn check_ollama_health(url: &str) -> bool {
+    // Validate URL format before attempting connection
+    if url.trim().is_empty() {
+        tracing::trace!("Health check failed: empty URL");
+        return false;
+    }
+
+    let client = match reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(2)) // 2-second timeout for quick startup
+        .build()
+    {
+        Ok(c) => c,
+        Err(e) => {
+            tracing::trace!("Health check failed: client build error: {}", e);
+            return false;
+        }
+    };
+
+    // Use /api/tags endpoint for health check (standard Ollama health check endpoint)
+    let health_url = format!("{}/api/tags", url.trim_end_matches('/'));
+    match client.get(&health_url).send().await {
+        Ok(response) => {
+            let is_healthy = response.status().is_success();
+            if !is_healthy {
+                tracing::trace!("Health check failed: HTTP {}", response.status());
+            }
+            is_healthy
+        }
+        Err(e) => {
+            tracing::trace!("Health check failed: {}", e);
+            false
+        }
+    }
+}
+
 /// A client for interacting with language models through the genai library
 ///
 /// This wraps the genai::Client and provides a consistent interface for
@@ -281,6 +317,16 @@ impl GenAiClient {
         }
         if std::env::var("COHERE_API_KEY").is_ok() {
             available_endpoints.push(AdapterKind::Cohere);
+        }
+
+        // Check for Ollama (no API key needed, just health check)
+        let ollama_url = std::env::var("OLLAMA_URL")
+            .unwrap_or_else(|_| "http://localhost:11434".to_string());
+        if check_ollama_health(&ollama_url).await {
+            tracing::debug!(url = %ollama_url, "Ollama available");
+            available_endpoints.push(AdapterKind::Ollama);
+        } else {
+            tracing::debug!(url = %ollama_url, "Ollama not available");
         }
 
         Ok(Self {
@@ -583,5 +629,30 @@ impl ModelProvider for MockModelProvider {
 
     async fn count_tokens(&self, _model: &str, content: &str) -> Result<usize> {
         Ok(content.len() / 4)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    // Note: Positive test case (successful Ollama connection) is not included because
+    // it would require a running Ollama instance, making tests non-hermetic and flaky.
+    // The health check is simple enough that testing failure paths validates the logic.
+
+    #[tokio::test]
+    async fn test_ollama_health_check_returns_false_on_invalid_url() {
+        // Should return false for unreachable URL
+        let result = super::check_ollama_health("http://127.0.0.1:99999").await;
+        assert!(!result, "Health check should return false for invalid URL");
+    }
+
+    #[tokio::test]
+    async fn test_ollama_health_check_timeout() {
+        // Should return false and not hang on non-responding host
+        let start = std::time::Instant::now();
+        let result = super::check_ollama_health("http://10.255.255.1:11434").await;
+        let elapsed = start.elapsed();
+
+        assert!(!result, "Health check should return false for timeout");
+        assert!(elapsed < std::time::Duration::from_secs(5), "Should timeout within 5 seconds");
     }
 }
