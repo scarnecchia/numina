@@ -336,7 +336,7 @@ pub async fn load_model_embedding_providers(
                 }
             } else if available_for_provider.is_empty() {
                 miette::miette!(
-                    "No models available. Configure OAuth (e.g., 'pattern-cli auth login' for Anthropic) or set provider API keys in .env."
+                    "No models available. Set an API key (ANTHROPIC_API_KEY, GEMINI_API_KEY, OPENAI_API_KEY, GROQ_API_KEY, COHERE_API_KEY) or ensure Ollama is running at localhost:11434 (or set OLLAMA_URL)"
                 )
             } else {
                 miette::miette!(

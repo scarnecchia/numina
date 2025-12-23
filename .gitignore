@@ -26,3 +26,6 @@ mcp-wrapper.sh
 **.bak
 **.tar.gz
 **/**.tar.gz
+
+# Git worktrees
+.worktrees/

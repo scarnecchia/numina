@@ -253,6 +253,34 @@ pub enum CoreError {
     },
 }
 
+/// Errors related to Ollama local model provider
+#[derive(Debug, Error, Diagnostic)]
+pub enum OllamaError {
+    /// Ollama server is not reachable at the configured URL
+    #[error("Ollama not reachable at {url}")]
+    #[diagnostic(
+        code(pattern::ollama::unreachable),
+        help("Is Ollama running? Try: ollama serve")
+    )]
+    Unreachable {
+        /// The URL that was attempted
+        url: String,
+    },
+
+    /// Ollama health check failed
+    #[error("Ollama health check failed at {url}: {reason}")]
+    #[diagnostic(
+        code(pattern::ollama::health_check_failed),
+        help("Ensure Ollama is running and accessible at the specified URL")
+    )]
+    HealthCheckFailed {
+        /// The URL that was checked
+        url: String,
+        /// The reason for failure
+        reason: String,
+    },
+}
+
 pub type Result<T> = std::result::Result<T, CoreError>;
 
 impl From<DatabaseError> for CoreError {
@@ -709,5 +737,59 @@ mod tests {
         let report = Report::new(error);
         let output = format!("{:?}", report);
         assert!(output.contains("Available tools: tool1, tool2, tool3"));
+    }
+}
+
+#[cfg(test)]
+mod ollama_error_tests {
+    use super::*;
+    use miette::Diagnostic;
+
+    #[test]
+    fn test_ollama_unreachable_error_message() {
+        let err = OllamaError::Unreachable {
+            url: "http://localhost:11434".to_string(),
+        };
+
+        // Verify exact error message
+        let message = format!("{}", err);
+        assert_eq!(message, "Ollama not reachable at http://localhost:11434");
+
+        // Verify miette diagnostic metadata
+        assert!(err.help().is_some(), "Expected help text for unreachable error");
+        let help_text = err.help().unwrap().to_string();
+        assert!(help_text.contains("Is Ollama running?"), "Help text should mention running Ollama");
+
+        assert_eq!(
+            err.code().unwrap().to_string(),
+            "pattern::ollama::unreachable",
+            "Error code should be pattern::ollama::unreachable"
+        );
+    }
+
+    #[test]
+    fn test_ollama_health_check_failed_error_message() {
+        let err = OllamaError::HealthCheckFailed {
+            url: "http://localhost:11434".to_string(),
+            reason: "connection refused".to_string(),
+        };
+
+        // Verify exact error message
+        let message = format!("{}", err);
+        assert_eq!(
+            message,
+            "Ollama health check failed at http://localhost:11434: connection refused"
+        );
+
+        // Verify miette diagnostic metadata
+        assert!(err.help().is_some(), "Expected help text for health check failed error");
+        let help_text = err.help().unwrap().to_string();
+        assert!(help_text.contains("Ensure Ollama is running"), "Help text should mention ensuring Ollama is running");
+
+        assert_eq!(
+            err.code().unwrap().to_string(),
+            "pattern::ollama::health_check_failed",
+            "Error code should be pattern::ollama::health_check_failed"
+        );
     }
 }

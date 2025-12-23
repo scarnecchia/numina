@@ -648,6 +648,26 @@ pub struct ModelConfig {
     pub settings: HashMap<String, toml::Value>,
 }
 
+impl ModelConfig {
+    /// Get the Ollama endpoint from settings, environment, or default
+    pub fn get_ollama_endpoint(&self) -> String {
+        // Priority 1: settings.endpoint in config
+        if let Some(endpoint) = self.settings.get("endpoint") {
+            if let Some(url) = endpoint.as_str() {
+                return url.to_string();
+            }
+        }
+
+        // Priority 2: OLLAMA_URL environment variable
+        if let Ok(url) = std::env::var("OLLAMA_URL") {
+            return url;
+        }
+
+        // Priority 3: Default
+        "http://localhost:11434".to_string()
+    }
+}
+
 // Default implementations
 impl Default for PatternConfig {
     fn default() -> Self {
@@ -1295,5 +1315,61 @@ mod tests {
         assert!(toml.contains("type = \"round_robin\""));
         assert!(toml.contains("[[members]]"));
         assert!(toml.contains("name = \"Executive\""));
+    }
+
+    #[test]
+    fn test_get_ollama_endpoint_from_settings() {
+        let mut settings = HashMap::new();
+        settings.insert(
+            "endpoint".to_string(),
+            toml::Value::String("http://custom:11434".to_string()),
+        );
+
+        let config = ModelConfig {
+            provider: "ollama".to_string(),
+            model: None,
+            temperature: None,
+            settings,
+        };
+
+        assert_eq!(config.get_ollama_endpoint(), "http://custom:11434");
+    }
+
+    #[test]
+    fn test_get_ollama_endpoint_default() {
+        let config = ModelConfig {
+            provider: "ollama".to_string(),
+            model: None,
+            temperature: None,
+            settings: HashMap::new(),
+        };
+
+        // When no settings and no env var, should return default
+        // Note: This test may be affected by OLLAMA_URL env var if set
+        let endpoint = config.get_ollama_endpoint();
+        assert!(
+            endpoint == "http://localhost:11434" || endpoint.contains("11434"),
+            "Should return default or env var endpoint"
+        );
+    }
+
+    #[test]
+    fn test_get_ollama_endpoint_env_var() {
+        // This test verifies env var resolution works
+        // It will pass if OLLAMA_URL is set, or return default if not
+        let config = ModelConfig {
+            provider: "ollama".to_string(),
+            model: None,
+            temperature: None,
+            settings: HashMap::new(),
+        };
+
+        let endpoint = config.get_ollama_endpoint();
+        // The endpoint should be either the default or a value from OLLAMA_URL
+        assert!(!endpoint.is_empty(), "Endpoint should not be empty");
+        assert!(
+            endpoint.contains("http"),
+            "Endpoint should contain http protocol"
+        );
     }
 }

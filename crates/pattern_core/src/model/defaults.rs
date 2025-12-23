@@ -551,6 +551,72 @@ fn init_defaults() -> HashMap<&'static str, ModelDefaults> {
         },
     );
 
+    // ========================================
+    // Ollama Models (Local)
+    // ========================================
+
+    // Olmo 3.1 (Allen AI) - 64K context
+    defaults.insert(
+        "olmo3.1",
+        ModelDefaults {
+            context_window: 65_536,
+            max_output_tokens: Some(8_192),
+            capabilities: vec![
+                ModelCapability::TextGeneration,
+                ModelCapability::SystemPrompt,
+            ],
+            cost_per_1k_prompt: None,
+            cost_per_1k_completion: None,
+        },
+    );
+
+    // Qwen3 (Alibaba) - 256K context
+    defaults.insert(
+        "qwen3",
+        ModelDefaults {
+            context_window: 262_144,
+            max_output_tokens: Some(8_192),
+            capabilities: vec![
+                ModelCapability::TextGeneration,
+                ModelCapability::FunctionCalling,
+                ModelCapability::SystemPrompt,
+            ],
+            cost_per_1k_prompt: None,
+            cost_per_1k_completion: None,
+        },
+    );
+
+    // Mistral - 32K context
+    defaults.insert(
+        "mistral",
+        ModelDefaults {
+            context_window: 32_768,
+            max_output_tokens: Some(8_192),
+            capabilities: vec![
+                ModelCapability::TextGeneration,
+                ModelCapability::FunctionCalling,
+                ModelCapability::SystemPrompt,
+            ],
+            cost_per_1k_prompt: None,
+            cost_per_1k_completion: None,
+        },
+    );
+
+    // GPT-OSS - 8K context (conservative)
+    defaults.insert(
+        "gpt-oss",
+        ModelDefaults {
+            context_window: 8_192,
+            max_output_tokens: Some(4_096),
+            capabilities: vec![
+                ModelCapability::TextGeneration,
+                ModelCapability::SystemPrompt,
+            ],
+            cost_per_1k_prompt: None,
+            cost_per_1k_completion: None,
+        },
+    );
+
     defaults
 }
 
@@ -666,6 +732,17 @@ fn apply_provider_defaults(model_info: &mut ModelInfo) {
                 ModelCapability::LongContext,
                 ModelCapability::WebSearch,
             ];
+        }
+        "ollama" => {
+            model_info.context_window = 8_192; // Conservative default for unknown models
+            model_info.max_output_tokens = Some(4_096);
+            model_info.capabilities = vec![
+                ModelCapability::TextGeneration,
+                ModelCapability::SystemPrompt,
+            ];
+            // Local inference = no cost
+            model_info.cost_per_1k_prompt_tokens = None;
+            model_info.cost_per_1k_completion_tokens = None;
         }
         _ => {
             // Conservative defaults for unknown providers
@@ -918,5 +995,44 @@ mod tests {
 
         // No user preference -> use model's max
         assert_eq!(calculate_max_tokens(&model_info, None), 10_000);
+    }
+
+    #[test]
+    fn test_ollama_qwen3_defaults() {
+        let model_info = ModelInfo {
+            provider: "ollama".to_string(),
+            id: "qwen3:4b".to_string(),
+            name: "qwen3:4b".to_string(),
+            capabilities: vec![],
+            max_output_tokens: None,
+            cost_per_1k_completion_tokens: None,
+            cost_per_1k_prompt_tokens: None,
+            context_window: 0,
+        };
+
+        let enhanced = enhance_model_info(model_info);
+
+        assert_eq!(enhanced.context_window, 262_144, "Qwen3 should have 256K context");
+        assert!(enhanced.capabilities.contains(&ModelCapability::FunctionCalling));
+        assert!(enhanced.cost_per_1k_prompt_tokens.is_none(), "Local model should have no cost");
+    }
+
+    #[test]
+    fn test_ollama_unknown_model_gets_provider_defaults() {
+        let model_info = ModelInfo {
+            provider: "ollama".to_string(),
+            id: "some-unknown-model:latest".to_string(),
+            name: "some-unknown-model:latest".to_string(),
+            capabilities: vec![],
+            max_output_tokens: None,
+            cost_per_1k_completion_tokens: None,
+            cost_per_1k_prompt_tokens: None,
+            context_window: 0,
+        };
+
+        let enhanced = enhance_model_info(model_info);
+
+        assert_eq!(enhanced.context_window, 8_192, "Unknown Ollama model should get conservative 8K default");
+        assert!(enhanced.cost_per_1k_prompt_tokens.is_none(), "Local model should have no cost");
     }
 }

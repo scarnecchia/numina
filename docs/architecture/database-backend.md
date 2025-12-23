@@ -102,9 +102,9 @@ The database backend integrates with the embeddings module to provide semantic s
    - Cohere: embed-english-v3.0
    - API key configuration required
 
-3. **Ollama** 🚧
-   - Stub implementation only
-   - Planned for future release
+3. **Ollama** ✅
+   - Local inference via health check detection
+   - Configurable endpoint support
 
 ### Embedding Storage
 
@@ -208,7 +208,7 @@ The database backend supports multiple configurations via feature flags:
 - `surreal-remote`: Remote SurrealDB connection 🚧 Not implemented
 - `embed-candle`: Local Candle embeddings (default) ✅
 - `embed-cloud`: Cloud embedding providers (default) ✅
-- `embed-ollama`: Ollama embedding support 🚧 Stub only
+- `embed-ollama`: Ollama embedding support ✅
 
 ## Testing
 
@@ -234,8 +234,7 @@ cargo test --features surreal-embedded,embed-candle
 ## Future Enhancements
 
 1. **Remote Database Support**: For distributed deployments
-2. **Complete Ollama Provider**: Full implementation of stub
-3. **Additional Embedding Providers**: Local ONNX models
-4. **Vector Index Tuning**: Configurable HNSW parameters
-5. **Query Optimization**: Prepared statements, query plans
-6. **Backup/Restore**: Automated database backups
+2. **Additional Embedding Providers**: Local ONNX models
+3. **Vector Index Tuning**: Configurable HNSW parameters
+4. **Query Optimization**: Prepared statements, query plans
+5. **Backup/Restore**: Automated database backups

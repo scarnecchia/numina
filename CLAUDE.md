@@ -91,6 +91,12 @@ Pattern is a multi-agent ADHD support system inspired by MemGPT's architecture t
 - Smart caching with Anthropic optimization
 - Message compression strategies
 
+### ✅ Ollama Integration
+- Local model support via Ollama
+- Health check for availability detection
+- Configurable endpoint via pattern.toml or OLLAMA_URL
+- Model defaults for common models (qwen3, mistral, olmo3.1)
+
 ## Development Principles
 
 - **Type Safety First**: Use Rust enums over string validation
